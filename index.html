@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ferramenta de Inteligência Hídrica — AECOM</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --teal:#0A7B7A;--teal-d:#065958;--teal-p:#EBF6F6;--teal-r:#B2DCDB;
+  --green:#1E6E28;--green-p:#EBF5EC;--green-r:#A8D4AC;
+  --amber:#C97A10;--amber-p:#FDF3E3;--amber-r:#F0C170;
+  --red:#B03A2E;--red-p:#FCECEA;--red-r:#E8A8A3;
+  --blue:#1A5EA8;--blue-p:#EBF1FB;--blue-r:#9DBCE8;
+  --ink:#0F1923;--ink-mid:#3D4F5C;--ink-lt:#6B7C8D;--ink-xs:#A8B8C4;--ink-faint:#D0DAE2;
+  --white:#FFFFFF;--bg:#F2F5F8;--rule:#DDE4EA;
+  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
+  --r:5px;--rl:8px;--sh:0 1px 3px rgba(0,0,0,.07);
+}
+body{font-family:var(--font);font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh;line-height:1.55;}
+.hdr{background:#0C2D4E;color:#fff;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.hdr-l{display:flex;align-items:center;gap:14px;}
+.hdr-logo{font-size:12px;font-weight:600;letter-spacing:.14em;color:rgba(255,255,255,.45);text-transform:uppercase;}
+.hdr-title{font-size:15px;font-weight:500;color:#fff;}
+.hdr-badge{font-size:11px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.6);padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.15);}
+.layout{display:grid;grid-template-columns:260px 1fr;height:calc(100vh - 52px);}
+.sb{background:#fff;border-right:1px solid var(--rule);overflow-y:auto;padding:16px 16px 24px;}
+.sb-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:8px;}
+.fg{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;}
+.fg.req{color:var(--ink-mid);}
+.fg.par{color:var(--ink-xs);}
+.field{margin-bottom:11px;}
+.field label{display:block;font-size:11px;color:var(--ink-lt);margin-bottom:4px;}
+.field input,.field select{width:100%;font-family:var(--font);font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:var(--r);padding:6px 9px;outline:none;transition:border-color .15s;}
+.field input:focus,.field select:focus{border-color:var(--teal);background:#fff;}
+.field-note{font-size:11px;color:var(--ink-xs);margin-top:3px;line-height:1.45;}
+.rule{border:none;border-top:1px solid var(--bg);margin:14px 0;}
+.main{display:flex;flex-direction:column;overflow:hidden;}
+.tabs{background:#fff;border-bottom:1px solid var(--rule);padding:0 20px;display:flex;flex-shrink:0;overflow-x:auto;overflow-y:hidden;}
+.tab{font-family:var(--font);font-size:12.5px;padding:13px 16px;border:none;background:none;color:var(--ink-lt);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:all .15s;}
+.tab:hover{color:var(--ink-mid);}
+.tab.on{color:#0C2D4E;border-bottom-color:var(--teal);font-weight:500;}
+.panels{flex:1;overflow-y:auto;}
+.panel{display:none;padding:20px;}
+.panel.on{display:block;}
+.card{background:#fff;border:1px solid var(--rule);border-radius:var(--rl);padding:18px 20px;margin-bottom:14px;}
+.card-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:14px;}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;}
+.b-ok{background:var(--green-p);color:var(--green);}
+.b-warn{background:var(--amber-p);color:var(--amber);}
+.b-no{background:var(--red-p);color:var(--red);}
+.b-teal{background:var(--teal-p);color:var(--teal);}
+.b-gray{background:var(--bg);color:var(--ink-lt);border:1px solid var(--rule);}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl th{text-align:left;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-xs);padding:7px 10px;border-bottom:1px solid var(--rule);background:var(--bg);}
+.tbl td{padding:10px 10px;border-bottom:1px solid #F2F5F8;color:var(--ink-mid);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:#FAFBFC;}
+.td-n{font-weight:500;color:var(--ink);}
+.td-s{font-size:11px;color:var(--ink-lt);margin-top:1px;}
+.note{border-radius:0 var(--r) var(--r) 0;padding:9px 13px;font-size:12px;line-height:1.6;margin-top:10px;}
+.n-amber{background:var(--amber-p);border-left:3px solid var(--amber);color:var(--amber);}
+.n-teal{background:var(--teal-p);border-left:3px solid var(--teal);color:var(--teal-d);}
+.n-red{background:var(--red-p);border-left:3px solid var(--red);color:var(--red);}
+.n-blue{background:var(--blue-p);border-left:3px solid var(--blue);color:var(--blue);}
+.n-green{background:var(--green-p);border-left:3px solid var(--green);color:var(--green);}
+.cite{font-size:11px;color:var(--ink-xs);font-family:var(--mono);margin-top:9px;padding-top:7px;border-top:1px solid var(--bg);}
+.cite::before{content:"Fonte: ";font-weight:600;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.stat{background:var(--bg);border-radius:var(--r);padding:12px 14px;}
+.stat-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:5px;}
+.stat-val{font-size:20px;font-weight:600;color:var(--ink);line-height:1.1;}
+.stat-sub{font-size:11px;color:var(--ink-lt);margin-top:3px;}
+.thermo-wrap{background:#fff;border:1px solid var(--rule);border-radius:var(--rl);padding:16px 20px;margin-bottom:14px;}
+.thermo-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:14px;}
+.thermo-bar-wrap{padding:0 10px;margin-bottom:8px;}
+.thermo-bar{height:10px;border-radius:5px;background:linear-gradient(to right,#1E6E28,#4CAF50,#E8A000,#D4580A,#B03A2E);position:relative;}
+.thermo-pointer{position:absolute;top:-4px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #0C2D4E;box-shadow:0 1px 4px rgba(0,0,0,.2);transform:translateX(-50%);transition:left .4s ease;}
+.thermo-labels{display:flex;justify-content:space-between;padding:0 10px;}
+.thermo-label{font-size:10px;color:var(--ink-xs);text-align:center;max-width:80px;line-height:1.3;}
+.verdict{border-radius:var(--rl);padding:14px 18px;margin-bottom:14px;}
+.verdict.caut{background:var(--amber-p);border:1px solid var(--amber-r);}
+.verdict.go{background:var(--green-p);border:1px solid var(--green-r);}
+.verdict.stop{background:var(--red-p);border:1px solid var(--red-r);}
+.verdict-pill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--amber);color:#fff;padding:3px 10px;border-radius:20px;margin-bottom:8px;}
+.verdict.go .verdict-pill{background:var(--green);}
+.verdict.stop .verdict-pill{background:var(--red);}
+.verdict-head{font-size:14px;font-weight:600;color:var(--amber);margin-bottom:6px;}
+.verdict.go .verdict-head{color:var(--green);}
+.verdict.stop .verdict-head{color:var(--red);}
+.verdict-desc{font-size:12px;color:var(--ink-mid);line-height:1.6;}
+.measures{background:var(--teal-p);border:1px solid var(--teal-r);border-radius:var(--rl);padding:14px 16px;margin-bottom:14px;}
+.measures-title{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--teal);margin-bottom:10px;}
+.meas{display:flex;gap:10px;margin-bottom:8px;align-items:flex-start;}
+.meas:last-child{margin-bottom:0;}
+.meas-n{width:20px;height:20px;border-radius:50%;background:var(--teal);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.meas-t{font-size:12px;color:var(--ink-mid);line-height:1.5;}
+/* Three-block source structure */
+.bloco{margin-bottom:14px;border-radius:var(--rl);overflow:hidden;border:1px solid var(--rule);}
+.bloco-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule);}
+.bloco-hd.ativo{background:var(--teal-p);border-color:var(--teal-r);}
+.bloco-hd.excluido{background:var(--bg);}
+.bloco-num{width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;}
+.bloco-hd.ativo .bloco-num{background:var(--teal);}
+.bloco-hd.excluido .bloco-num{background:var(--ink-faint);color:var(--ink-lt);}
+.bloco-name{font-size:13px;font-weight:600;color:var(--ink);flex:1;}
+.bloco-hd.excluido .bloco-name{color:var(--ink-lt);}
+.bloco-body{background:#fff;}
+.excl-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 14px;border-bottom:1px solid #F2F5F8;}
+.excl-row:last-child{border-bottom:none;}
+.excl-left{flex:1;}
+.excl-name{font-size:12px;font-weight:500;color:var(--ink-lt);}
+.excl-reason{font-size:11px;color:var(--ink-xs);margin-top:3px;line-height:1.5;}
+.quality-flag{margin:10px 14px;border-radius:var(--r);padding:9px 12px;background:var(--amber-p);border:1px solid var(--amber-r);font-size:12px;color:var(--amber);line-height:1.55;}
+/* Source checkboxes */
+.src-config{border:1px solid var(--rule);border-radius:var(--rl);overflow:hidden;margin-bottom:0;}
+.src-config-hdr{background:var(--bg);padding:10px 14px;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-xs);border-bottom:1px solid var(--rule);}
+.src-row{display:grid;grid-template-columns:32px 1fr 120px 90px;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #F2F5F8;transition:background .1s;}
+.src-row:last-child{border-bottom:none;}
+.src-row:hover{background:#FAFBFC;}
+.src-row.disabled{opacity:.45;}
+.src-row.preset{background:var(--teal-p);}
+.src-check{width:16px;height:16px;accent-color:var(--teal);cursor:pointer;}
+.src-name{font-size:12px;font-weight:500;color:var(--ink);}
+.src-sub{font-size:11px;color:var(--ink-lt);}
+.src-vol-input{width:100%;font-family:var(--font);font-size:12px;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:var(--r);padding:4px 7px;text-align:right;}
+.src-vol-input:disabled{background:var(--bg);color:var(--ink-xs);}
+.src-vol-input:focus{outline:none;border-color:var(--teal);}
+/* Balance */
+.bal-inline{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--rule);margin-bottom:12px;}
+.bal-block{flex:1;}
+.bal-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-xs);margin-bottom:3px;}
+.bal-val{font-size:26px;font-weight:600;line-height:1;}
+.bal-sub{font-size:11px;color:var(--ink-lt);margin-top:2px;}
+.bal-op{font-size:18px;color:var(--ink-xs);font-weight:300;padding:0 2px;}
+/* Projection */
+.prem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.prem{background:#fff;border:1px solid var(--rule);border-radius:var(--r);padding:12px 14px;}
+.prem-source{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;}
+.prem-source.botucatu{color:var(--blue);}
+.prem-source.piramboia{color:#5C6BC0;}
+.prem-source.demanda{color:var(--ink-lt);}
+.prem-text{font-size:11px;color:var(--ink-mid);line-height:1.5;margin-bottom:4px;}
+.prem-value{font-size:11px;font-weight:600;color:var(--ink);}
+.proj-container{background:#fff;border:1px solid var(--rule);border-radius:var(--rl);padding:16px 18px;margin-bottom:14px;}
+/* VPL */
+.vpl-box{background:#fff;border:1px solid var(--rule);border-radius:var(--rl);padding:18px 20px;margin-bottom:12px;}
+.vpl-label{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:5px;}
+.vpl-desc{font-size:12px;color:var(--ink-mid);margin-bottom:14px;line-height:1.5;}
+/* Combo */
+.combo{background:var(--green-p);border:1px solid var(--green-r);border-radius:var(--rl);padding:14px 18px;margin-bottom:12px;}
+.combo-title{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--green);margin-bottom:10px;}
+.combo-gap{background:var(--amber-p);border:1px solid var(--amber-r);border-radius:var(--r);padding:9px 12px;margin-top:10px;font-size:12px;color:var(--amber);}
+/* Map */
+.map-body{display:grid;grid-template-columns:1fr 290px;flex:1;min-height:0;overflow:hidden;height:calc(100vh - 52px - 42px);}
+#mapEl{position:absolute;inset:0;}
+.map-ctrl{position:absolute;top:12px;right:12px;z-index:1000;background:#fff;border-radius:var(--rl);border:1px solid var(--rule);padding:10px 12px;min-width:170px;box-shadow:var(--sh);}
+.map-ctrl-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:8px;}
+.map-ctrl-item{display:flex;align-items:center;gap:6px;margin-bottom:5px;cursor:pointer;}
+.map-ctrl-chk{width:13px;height:13px;accent-color:var(--teal);}
+.map-ctrl-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+.map-ctrl-label{font-size:11px;color:var(--ink-mid);}
+.map-legend{background:#fff;border-top:1px solid var(--rule);padding:6px 14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;flex-shrink:0;}
+.ml-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-mid);}
+.ml-dot{width:8px;height:8px;border-radius:50%;}
+.ml-sq{width:10px;height:6px;border-radius:2px;}
+.ml-sep{width:1px;height:12px;background:var(--rule);}
+.ml-src{font-size:10px;color:var(--ink-xs);font-family:var(--mono);margin-left:auto;}
+.map-panel{background:#fff;border-left:1px solid var(--rule);overflow-y:auto;padding:14px;}
+.map-panel-section{margin-bottom:14px;}
+.map-panel-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:9px;}
+.ficha-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;}
+.ficha-key{color:var(--ink-lt);}
+.hist-item{display:flex;gap:7px;font-size:11px;margin-bottom:6px;}
+.hist-yr{font-family:var(--mono);color:var(--ink-faint);flex-shrink:0;}
+.fonte-card{border-radius:var(--r);padding:8px 10px;margin-bottom:6px;}
+.fonte-card.ok{background:var(--teal-p);}
+.fonte-card.no{background:var(--bg);}
+.fonte-card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;}
+.fonte-card-name{font-size:12px;font-weight:600;color:var(--ink);}
+.fonte-card.no .fonte-card-name{color:var(--ink-lt);}
+.fonte-card-sub{font-size:11px;color:var(--ink-lt);}
+/* Meth */
+.meth-title{font-size:13px;font-weight:600;color:#0C2D4E;padding-bottom:6px;border-bottom:2px solid var(--teal-p);margin-bottom:12px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-l">
+    <span class="hdr-logo">AECOM</span>
+    <span style="color:rgba(255,255,255,.14)">|</span>
+    <span class="hdr-title">Ferramenta de Inteligência Hídrica</span>
+  </div>
+  <span class="hdr-badge">Prova de conceito — dados ilustrativos</span>
+</div>
+
+<div class="layout">
+
+<!-- ══ SIDEBAR ═══════════════════════════════════════════════════ -->
+<div class="sb">
+  <div style="margin-bottom:14px;">
+    <p class="sb-title">Tipo de estudo</p>
+    <div class="field" style="margin-bottom:0;">
+      <select onchange="applyStudy(this.value)" id="studySelect">
+        <option value="greenfield">Novo empreendimento</option>
+        <option value="gestao">Ativo existente — consumo estável</option>
+        <option value="expansao">Ativo existente — em expansão</option>
+      </select>
+    </div>
+  </div>
+
+  <hr class="rule">
+  <p class="fg req">Obrigatórios</p>
+
+  <div class="field">
+    <label>Endereço ou coordenadas</label>
+    <input type="text" value="Rod. Anhanguera, km 313 — Ribeirão Preto, SP">
+  </div>
+
+  <div class="field">
+    <label>Setor / tipo de indústria</label>
+    <select onchange="setSector(this.value)" id="setorSelect">
+      <option value="alimentos" selected>Alimentos e bebidas</option>
+      <option value="quimica">Química e petroquímica</option>
+      <option value="datacenter">Data center</option>
+      <option value="logistico">Industrial / logístico</option>
+      <option value="outro">Outro</option>
+    </select>
+    <p class="field-note">Define o padrão de qualidade de água exigido pelo processo.</p>
+  </div>
+
+  <div class="field" id="fVolDisp" style="display:none;">
+    <label>Volume já disponível (m³/dia)</label>
+    <input type="number" id="inputVolDisp" value="600" oninput="onInputChange()">
+  </div>
+  <div class="field" id="fTipoFonte" style="display:none;">
+    <label>Tipo de fonte principal</label>
+    <select id="tipoFonteSelect" onchange="onInputChange()">
+      <option value="subterranea">Subterrânea — poço artesiano</option>
+      <option value="outras">Outras — superficial ou rede</option>
+    </select>
+  </div>
+
+  <div class="field" id="fC">
+    <label id="lC">Consumo pretendido (m³/dia)</label>
+    <input type="number" id="inputConsumo" value="750" oninput="onInputChange()">
+    <p class="field-note" id="nC">Referência: alimentos/bebidas ≈ 3–8 m³/ton produzida.</p>
+  </div>
+  <div class="field" id="fCI" style="display:none;">
+    <label>Consumo incremental (m³/dia)</label>
+    <input type="number" id="inputCI" value="350" oninput="onInputChange()">
+  </div>
+
+  <hr class="rule">
+  <p class="fg par">Parâmetros ajustáveis</p>
+
+  <div class="field">
+    <label>Horizonte de planejamento (anos)</label>
+    <input type="number" value="20" id="inputHorizonte" oninput="onInputChange()">
+  </div>
+  <div class="field">
+    <label>Taxa de desconto (%)</label>
+    <input type="number" value="8" id="inputTaxa" oninput="onInputChange()">
+    <p class="field-note">Usada no cálculo do VPL das intervenções.</p>
+  </div>
+</div>
+
+<!-- ══ MAIN ══════════════════════════════════════════════════════ -->
+<div class="main">
+<div class="tabs">
+  <button class="tab on"  onclick="showTab('resumo',this)">Resumo</button>
+  <button class="tab"     onclick="showTab('contexto',this);initMap()">Mapeamento local</button>
+  <button class="tab"     onclick="showTab('disponibilidade',this)">Disponibilidade e uso</button>
+  <button class="tab"     onclick="showTab('projecao',this)">Projeção de risco</button>
+  <button class="tab"     onclick="showTab('plano',this)">Intervenções futuras</button>
+  <button class="tab"     onclick="showTab('financeiro',this)">Impacto financeiro</button>
+  <button class="tab"     onclick="showTab('metodologia',this)">Metodologia e fontes</button>
+</div>
+
+<div class="panels">
+
+<!-- ══ RESUMO ════════════════════════════════════════════════════ -->
+<div id="resumo" class="panel on">
+
+  <div class="g3" style="margin-bottom:14px;">
+
+    <!-- Card 1 — Disponibilidade -->
+    <div style="background:var(--green-p);border:1px solid var(--green-r);border-radius:var(--rl);padding:14px 16px;">
+      <p style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--green);margin-bottom:7px;">Disponibilidade hídrica total</p>
+      <p style="font-size:24px;font-weight:600;color:var(--green);line-height:1.1">950 m³/d</p>
+      <p style="font-size:11px;color:var(--ink-mid);margin-top:4px;">Botucatu 600 + Piramboia 350 — fontes viáveis no entorno</p>
+      <p style="font-size:11px;color:var(--ink-lt);margin-top:2px;">Uso inicial: 750 m³/d · 200 m³/d em reserva (Piramboia)</p>
+    </div>
+
+    <!-- Card 2 — Regulatório -->
+    <div style="background:var(--amber-p);border:1px solid var(--amber-r);border-radius:var(--rl);padding:14px 16px;">
+      <p style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--amber);margin-bottom:7px;">Status regulatório</p>
+      <p style="font-size:15px;font-weight:600;color:var(--amber);line-height:1.2">Bacia UGRHI-09 — Pardo</p>
+      <p style="font-size:11px;color:var(--ink-mid);margin-top:4px;"><span class="badge b-warn" style="font-size:10px;">Atenção hídrica</span> · Outorgas caso a caso</p>
+      <p style="font-size:11px;color:var(--ink-lt);margin-top:2px;">Prazo de renovação reduzido para 5 anos</p>
+    </div>
+
+    <!-- Card 3 — Risco de disponibilidade futura -->
+    <div style="background:var(--amber-p);border:1px solid var(--amber-r);border-radius:var(--rl);padding:14px 16px;">
+      <p style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--amber);margin-bottom:7px;">Risco de disponibilidade futura</p>
+      <p style="font-size:15px;font-weight:600;color:var(--amber);line-height:1.2">Déficit potencial a partir de ~2031</p>
+      <p style="font-size:11px;color:var(--ink-mid);margin-top:4px;">Declínio do Botucatu (~180m) inicia o gap — coberto pela ativação da reserva Piramboia (~320m, menor declínio)</p>
+      <p style="font-size:11px;color:var(--green);margin-top:4px;font-weight:500;">✓ Plano de intervenções cobre o gap até 2045</p>
+    </div>
+
+  </div>
+
+  <!-- Thermometer -->
+  <div class="thermo-wrap">
+    <p class="thermo-title">Viabilidade hídrica do empreendimento</p>
+    <div class="thermo-bar-wrap">
+      <div class="thermo-bar">
+        <div class="thermo-pointer" id="thermoPtr" style="left:48%"></div>
+      </div>
+    </div>
+    <div class="thermo-labels">
+      <span class="thermo-label" style="color:#1E6E28">Sem<br>restrições</span>
+      <span class="thermo-label" style="color:#4CAF50">Atenção<br>leve</span>
+      <span class="thermo-label" style="color:#C97A10">Condicionantes<br>necessários</span>
+      <span class="thermo-label" id="thermoActive" style="font-weight:600"></span>
+      <span class="thermo-label" style="color:#B03A2E">Inviável</span>
+    </div>
+  </div>
+
+  <!-- Verdict (dynamic) -->
+  <div id="rVerdict"></div>
+
+  <!-- Financial summary -->
+  <div class="g3">
+    <div class="stat"><p class="stat-label">Capex inicial</p><p class="stat-val" style="color:var(--amber)" id="rCapexInicial">—</p><p class="stat-sub" id="rCapexInicialSub">—</p></div>
+    <div class="stat"><p class="stat-label">Capex futuro — cenário base</p><p class="stat-val" style="color:var(--amber)" id="rCapexFuturo">—</p><p class="stat-sub" id="rCapexFuturoSub">—</p></div>
+    <div class="stat"><p class="stat-label">VPL total — Capex + Opex descontados</p><p class="stat-val" style="color:var(--ink)" id="rVpl">—</p><p class="stat-sub">20 anos · taxa 8% · cenário base</p></div>
+  </div>
+</div>
+
+<!-- ══ MAPEAMENTO LOCAL ══════════════════════════════════════════ -->
+<div id="contexto" class="panel" style="padding:0;display:none;">
+  <div class="map-body">
+    <div style="position:relative;">
+      <div id="mapEl"></div>
+      <div class="map-ctrl">
+        <p class="map-ctrl-title">Camadas</p>
+        <label class="map-ctrl-item"><input type="checkbox" class="map-ctrl-chk" checked onchange="toggleLayer('bacia',this)"><span class="map-ctrl-dot" style="background:#C97A10;opacity:.7"></span><span class="map-ctrl-label">Bacia UGRHI-09</span></label>
+        <label class="map-ctrl-item"><input type="checkbox" class="map-ctrl-chk" checked onchange="toggleLayer('aquifero',this)"><span class="map-ctrl-dot" style="background:#1A5EA8;opacity:.6"></span><span class="map-ctrl-label">Aquífero Guarani</span></label>
+        <label class="map-ctrl-item"><input type="checkbox" class="map-ctrl-chk" checked onchange="toggleLayer('pocos',this)"><span class="map-ctrl-dot" style="background:#1565C0"></span><span class="map-ctrl-label">Poços cadastrados</span></label>
+        <label class="map-ctrl-item"><input type="checkbox" class="map-ctrl-chk" checked onchange="toggleLayer('fontes',this)"><span class="map-ctrl-dot" style="background:#888"></span><span class="map-ctrl-label">Fontes no entorno</span></label>
+        <label class="map-ctrl-item"><input type="checkbox" class="map-ctrl-chk" checked onchange="toggleLayer('empresa',this)"><span class="map-ctrl-dot" style="background:#0A7B7A"></span><span class="map-ctrl-label">Empreendimento</span></label>
+      </div>
+    </div>
+    <div class="map-panel">
+      <div class="map-panel-section">
+        <p class="map-panel-title">Ficha da localidade</p>
+        <div class="ficha-row"><span class="ficha-key">Bacia</span><span style="font-weight:500;">UGRHI-09 — Pardo</span></div>
+        <div class="ficha-row"><span class="ficha-key">Aquífero</span><span style="font-weight:500;">Guarani · Botucatu + Piramboia</span></div>
+        <div class="ficha-row"><span class="ficha-key">Status hídrico</span><span class="badge b-warn" style="font-size:10px;">Atenção hídrica</span></div>
+        <div class="ficha-row"><span class="ficha-key">Novas outorgas</span><span class="badge b-warn" style="font-size:10px;">Caso a caso</span></div>
+        <div class="ficha-row"><span class="ficha-key">Prazo renovação</span><span style="font-weight:500;color:var(--amber);">5 anos (era 10)</span></div>
+        <div class="ficha-row"><span class="ficha-key">Nível potenciométrico</span><span style="font-weight:500;color:var(--red);">–0,8 m/ano</span></div>
+        <div class="ficha-row"><span class="ficha-key">Qualidade subterrânea</span><span style="font-weight:500;color:var(--amber);">ETA necessária</span></div>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--rule);margin-bottom:12px;">
+      <div class="map-panel-section">
+        <p class="map-panel-title">Histórico de restrições</p>
+        <div class="hist-item"><span class="hist-yr">2019</span><span style="color:var(--ink-mid);">DAEE reduz prazo de renovação de outorgas subterrâneas para 5 anos</span></div>
+        <div class="hist-item"><span class="hist-yr">2023</span><span style="color:var(--ink-mid);">EIA exigido para novas outorgas acima de 50 m³/h — queda potenciométrica acelerada</span></div>
+        <div class="hist-item"><span class="hist-yr">2025</span><span style="color:var(--ink-mid);">Bacia Pardo em monitoramento intensificado — SP Águas</span></div>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--rule);margin-bottom:12px;">
+      <div class="map-panel-section">
+        <p class="map-panel-title">Fontes identificadas no entorno</p>
+        <div class="fonte-card ok">
+          <div class="fonte-card-hd"><span class="fonte-card-name">Aquífero Guarani — Botucatu</span><span class="badge b-teal" style="font-size:10px;">Viável</span></div>
+          <p class="fonte-card-sub">No terreno · até 600 m³/d · ~180m · ETA necessária</p>
+        </div>
+        <div class="fonte-card ok">
+          <div class="fonte-card-hd"><span class="fonte-card-name">Aquífero Guarani — Piramboia</span><span class="badge b-teal" style="font-size:10px;">Viável</span></div>
+          <p class="fonte-card-sub">No terreno · até 350 m³/d · ~320m · menor declínio</p>
+        </div>
+        <div class="fonte-card no">
+          <div class="fonte-card-hd"><span class="fonte-card-name">ETE Municipal — SAERP</span><span class="badge b-no" style="font-size:10px;">Excluída</span></div>
+          <p class="fonte-card-sub">5,2 km · prioridade não-industrial · volume não garantido</p>
+        </div>
+        <div class="fonte-card no">
+          <div class="fonte-card-hd"><span class="fonte-card-name">Rede pública — Sabesp</span><span class="badge b-no" style="font-size:10px;">Excluída — volume</span></div>
+          <p class="fonte-card-sub">1,2 km · demanda (750 m³/d) supera capacidade para grande consumidor industrial</p>
+        </div>
+        <div class="fonte-card no">
+          <div class="fonte-card-hd"><span class="fonte-card-name">Córrego Ribeirão Preto</span><span class="badge b-no" style="font-size:10px;">Excluída</span></div>
+          <p class="fonte-card-sub">3,8 km · sazonal 6–8 meses/ano</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="map-legend">
+    <span style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-xs)">Poços (saúde aquífero):</span>
+    <span class="ml-item"><span class="ml-dot" style="background:#1565C0"></span>Estável</span>
+    <span class="ml-item"><span class="ml-dot" style="background:#5C9BD4"></span>Atenção</span>
+    <span class="ml-item"><span class="ml-dot" style="background:#90CAF9"></span>Queda acelerada</span>
+    <span class="ml-sep"></span>
+    <span style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-xs)">Fontes:</span>
+    <span class="ml-item"><span class="ml-sq" style="background:#0A7B7A"></span>Viável</span>
+    <span class="ml-item"><span class="ml-sq" style="background:#888"></span>Excluída</span>
+    <span class="ml-src">Dados ilustrativos · DAEE · IG-SP · SINISA</span>
+  </div>
+</div>
+
+<!-- ══ DISPONIBILIDADE E USO ═════════════════════════════════════ -->
+<div id="disponibilidade" class="panel" style="display:none;">
+
+  <!-- Disponibilidade total -->
+  <div class="card">
+    <p class="card-title">Disponibilidade hídrica total — fontes viáveis nesta localidade</p>
+    <div style="display:flex;align-items:center;gap:16px;padding:10px 0;">
+      <div style="flex:1;">
+        <p style="font-size:28px;font-weight:600;color:var(--green);line-height:1;">950 m³/d</p>
+        <p style="font-size:11px;color:var(--ink-lt);margin-top:4px;">Botucatu 600 + Piramboia 350</p>
+        <p style="font-size:11px;color:var(--ink-lt);margin-top:2px;">Uso configurado: 750 m³/d · 200 m³/d em reserva</p>
+      </div>
+      <div style="flex:2;font-size:12px;color:var(--ink-mid);line-height:1.6;">
+        A disponibilidade total (950 m³/d) supera a demanda operacional (750 m³/d). Piramboia está configurada em uso parcial — 150 m³/d em operação, <strong>200 m³/d em reserva</strong> para acionamento quando o declínio do Botucatu se manifestar (~2031 no cenário base). Rede pública e ETE Municipal identificadas no entorno mas excluídas do balanço para este perfil de consumo.
+      </div>
+    </div>
+    <p class="cite">DAEE — SIAGAS e SIOUT · IG-SP · <span style="color:var(--amber);">Dados ilustrativos</span></p>
+  </div>
+
+  <!-- THREE-BLOCK STRUCTURE -->
+
+  <!-- Bloco 1 — Rede pública -->
+  <div class="bloco">
+    <div class="bloco-hd excluido">
+      <div class="bloco-num excluido">1°</div>
+      <span class="bloco-name">Rede pública</span>
+      <span class="badge b-no" style="font-size:10px;">Excluída — volume</span>
+    </div>
+    <div class="bloco-body">
+      <div class="excl-row">
+        <div class="excl-left">
+          <p class="excl-name">Sabesp / concessionária local</p>
+          <p class="excl-reason">Demanda de 750 m³/dia supera o volume tipicamente garantido para uso industrial por rede pública. Grandes consumidores (acima de ~300 m³/dia) dependem de solução dedicada — consulta e aprovação da concessionária sem garantia de disponibilidade. Rede pública permanece viável como fonte de redundância ou para operações de menor consumo.</p>
+        </div>
+        <span class="badge b-gray" style="white-space:nowrap;font-size:10px;">Consulta necessária</span>
+      </div>
+      <div class="note n-blue" style="margin:10px 14px;">Reservação estratégica é relevante quando há risco de interrupção de fornecimento externo (rede pública, mananciais). Para soluções subterrâneas — onde a captação é controlada diretamente — a gestão de risco é feita via redundância de formações e monitoramento do aquífero.</div>
+    </div>
+  </div>
+
+  <!-- Bloco 2 — Água subterrânea -->
+  <div class="bloco" style="border-color:var(--teal-r);">
+    <div class="bloco-hd ativo">
+      <div class="bloco-num ativo">2°</div>
+      <span class="bloco-name" style="color:var(--ink);">Água subterrânea</span>
+      <span class="badge b-teal" style="font-size:10px;">✓ Solução selecionada</span>
+    </div>
+    <div class="bloco-body" style="border:none;">
+      <div class="src-config" style="border:none;border-radius:0;">
+        <div class="src-row preset" id="srcRowBotucatu">
+          <input type="checkbox" class="src-check" id="chkBotucatu" checked onchange="onSourceChange()">
+          <div>
+            <p class="src-name">Aquífero Guarani — Formação Botucatu</p>
+            <p class="src-sub">No terreno · ~180m · Subterrânea · <em style="color:var(--teal)">Preset recomendado AECOM</em></p>
+          </div>
+          <div>
+            <label style="font-size:10px;color:var(--ink-xs);display:block;margin-bottom:2px;">Volume (m³/d)</label>
+            <input type="number" class="src-vol-input" id="volBotucatu" value="600" min="0" max="600" oninput="onSourceChange()">
+            <p style="font-size:10px;color:var(--ink-xs);margin-top:2px;">Máx disponível: 600</p>
+          </div>
+          <div style="text-align:right;">
+            <span class="badge b-teal" id="badgeBotucatu">✓ No balanço</span>
+            <p style="font-size:11px;color:var(--ink-lt);margin-top:4px;">Outorga DAEE necessária</p>
+          </div>
+        </div>
+        <div class="src-row preset" id="srcRowPiramboia">
+          <input type="checkbox" class="src-check" id="chkPiramboia" checked onchange="onSourceChange()">
+          <div>
+            <p class="src-name">Aquífero Guarani — Formação Piramboia</p>
+            <p class="src-sub">No terreno · ~320m · Menor vulnerabilidade ao declínio regional · <em style="color:var(--teal)">Preset recomendado AECOM</em></p>
+          </div>
+          <div>
+            <label style="font-size:10px;color:var(--ink-xs);display:block;margin-bottom:2px;">Volume (m³/d)</label>
+            <input type="number" class="src-vol-input" id="volPiramboia" value="150" min="0" max="350" oninput="onSourceChange()">
+            <p style="font-size:10px;color:var(--ink-xs);margin-top:2px;">Máx disponível: 350 · <strong style="color:var(--teal)">200 em reserva</strong></p>
+          </div>
+          <div style="text-align:right;">
+            <span class="badge b-teal" id="badgePiramboia">✓ No balanço</span>
+            <p style="font-size:11px;color:var(--ink-lt);margin-top:4px;">Outorga DAEE necessária</p>
+          </div>
+        </div>
+      </div>
+      <!-- Quality flag -->
+      <div class="quality-flag">
+        ⚠ <strong>Qualidade da água — ETA obrigatória:</strong> As formações Botucatu e Piramboia no Aquífero Guarani desta região apresentam concentrações elevadas de sódio e fluoretos — incompatíveis com o padrão de processo do setor de alimentos e bebidas. Uma Estação de Tratamento de Água (ETA) é necessária antes do uso industrial. Custo incluso no capex inicial — ver Impacto financeiro.
+      </div>
+    </div>
+  </div>
+
+  <!-- Bloco 3 — Manancial superficial -->
+  <div class="bloco">
+    <div class="bloco-hd excluido">
+      <div class="bloco-num excluido">3°</div>
+      <span class="bloco-name">Manancial superficial</span>
+      <span class="badge b-no" style="font-size:10px;">Excluída — ambas as opções</span>
+    </div>
+    <div class="bloco-body">
+      <div class="excl-row">
+        <div class="excl-left">
+          <p class="excl-name">ETE Municipal — SAERP</p>
+          <p class="excl-reason">Operação prioriza uso urbano e serviços públicos. Volume não garantido para grande consumidor industrial. Qualidade do efluente tratado demanda tratamento adicional complexo e oneroso para uso em alimentos/bebidas. Opera em lógica de prioridade similar à rede pública.</p>
+        </div>
+        <span class="badge b-gray" style="white-space:nowrap;font-size:10px;">Prioridade não-industrial</span>
+      </div>
+      <div class="excl-row">
+        <div class="excl-left">
+          <p class="excl-name">Córrego Ribeirão Preto</p>
+          <p class="excl-reason">Disponibilidade sazonal (6–8 meses/ano) insuficiente para operação industrial contínua. Captação exigiria barragem, licenciamento ambiental e aquisição de áreas — complexidade desproporcional à demanda. Outorga restrita na bacia UGRHI-09.</p>
+        </div>
+        <span class="badge b-no" style="white-space:nowrap;font-size:10px;">Sazonalidade</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Balance -->
+  <div class="card" style="margin-top:0;">
+    <p class="card-title">Balanço hídrico — configuração atual</p>
+    <div class="bal-inline">
+      <div class="bal-block">
+        <p class="bal-lbl">Oferta configurada</p>
+        <p class="bal-val" style="color:var(--teal);" id="balOferta">750 m³/d</p>
+        <p class="bal-sub" id="balOfertaSub">Botucatu 600 + Piramboia 150</p>
+      </div>
+      <div class="bal-op">−</div>
+      <div class="bal-block" style="text-align:center;">
+        <p class="bal-lbl">Demanda</p>
+        <p class="bal-val" id="balDemanda">750 m³/d</p>
+        <p class="bal-sub">Consumo operacional estimado</p>
+      </div>
+      <div class="bal-op">=</div>
+      <div class="bal-block" style="text-align:right;">
+        <p class="bal-lbl" id="balSaldoLbl" style="color:var(--amber);">Saldo</p>
+        <p class="bal-val" id="balSaldo" style="color:var(--amber);">0 m³/d</p>
+        <p class="bal-sub" id="balSaldoSub">Balanço exato — sem margem</p>
+      </div>
+    </div>
+    <div id="balNote" class="note n-amber">Balanço exato — sem margem operacional. A reserva de 200 m³/d na Piramboia está disponível para acionamento quando o declínio do Botucatu se manifestar (~2031 no cenário base).</div>
+    <p class="cite">DAEE — SIAGAS e SIOUT · IG-SP · <span style="color:var(--amber);">Dados ilustrativos</span></p>
+  </div>
+
+</div>
+
+<!-- ══ PROJEÇÃO DE RISCO ══════════════════════════════════════════ -->
+<div id="projecao" class="panel" style="display:none;">
+
+  <div class="note n-blue" style="margin-bottom:14px;margin-top:0;">A projeção modela o declínio de ambas as formações subterrâneas ao longo do horizonte. O saldo parte de zero — qualquer declínio, mesmo lento, cria déficit imediato. Rede pública e mananciais superficiais foram excluídos do balanço por razões de volume e prioridade, não por variação temporal.</div>
+
+  <div class="prem-grid">
+    <div class="prem">
+      <p class="prem-source botucatu">Botucatu — Guarani (~180m)</p>
+      <p class="prem-text">Oferta inicial: <span id="premBotVol">600 m³/dia</span>. Queda potenciométrica regional reduz gradualmente a vazão.</p>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#1E6E28;font-weight:600;">Otimista</span><span style="color:var(--ink-mid);">2 m³/d por ano · a partir de 2033</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#C97A10;font-weight:600;">Base</span><span style="color:var(--ink-mid);">5 m³/d por ano · a partir de 2031</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#B03A2E;font-weight:600;">Pessimista</span><span style="color:var(--ink-mid);">8 m³/d por ano · a partir de 2029</span></div>
+      </div>
+    </div>
+    <div class="prem">
+      <p class="prem-source piramboia">Piramboia — Guarani (~320m)</p>
+      <p class="prem-text">Oferta inicial: <span id="premPirVol">150 m³/dia</span>. Maior profundidade confere menor vulnerabilidade ao estresse regional. Taxa de declínio ~40% menor que Botucatu.</p>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#1E6E28;font-weight:600;">Otimista</span><span style="color:var(--ink-mid);">0,8 m³/d por ano · a partir de 2035</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#C97A10;font-weight:600;">Base</span><span style="color:var(--ink-mid);">2,0 m³/d por ano · a partir de 2033</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#B03A2E;font-weight:600;">Pessimista</span><span style="color:var(--ink-mid);">3,2 m³/d por ano · a partir de 2031</span></div>
+      </div>
+    </div>
+    <div class="prem">
+      <p class="prem-source demanda">Demanda</p>
+      <p class="prem-text">Consumo operacional estável ao longo do horizonte.</p>
+      <p class="prem-value" id="premDemVal">750 m³/dia — constante</p>
+      <div class="note n-amber" style="margin-top:8px;font-size:11px;">Saldo inicial nulo — qualquer declínio, mesmo no cenário otimista, gera gap.</div>
+    </div>
+  </div>
+
+  <div class="proj-container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span style="font-size:12px;font-weight:600;color:var(--ink-mid);">Saldo hídrico por cenário (m³/dia) — 2026 a 2045</span>
+      <div style="display:flex;gap:14px;">
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-lt);"><span style="width:20px;height:2px;background:#1E6E28;display:inline-block;border-radius:1px;"></span>Otimista</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-lt);"><span style="width:20px;height:2px;background:#C97A10;display:inline-block;border-radius:1px;border-top:2px dashed #C97A10;"></span>Base</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-lt);"><span style="width:20px;height:1px;background:#B03A2E;display:inline-block;border-top:2px dotted #B03A2E;"></span>Pessimista</span>
+      </div>
+    </div>
+    <svg id="projSvg" viewBox="0 0 580 200" preserveAspectRatio="none" style="height:200px;width:100%;display:block;"></svg>
+  </div>
+
+  <div class="card">
+    <p class="card-title">Quando o déficit inicia — resumo por cenário</p>
+    <table class="tbl">
+      <thead><tr><th>Cenário</th><th>Botucatu</th><th>Piramboia</th><th>Déficit inicia</th><th>Saldo em 2045</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge b-ok">Otimista</span></td><td>2 m³/d por ano (2033)</td><td>0,8 m³/d por ano (2035)</td><td style="color:var(--amber);font-weight:500">~2033</td><td style="color:var(--amber);font-weight:500" id="proj2045Opt">–35 m³/d</td></tr>
+        <tr><td><span class="badge b-warn">Base</span></td><td>5 m³/d por ano (2031)</td><td>2,0 m³/d por ano (2033)</td><td style="color:var(--red);font-weight:500">~2031</td><td style="color:var(--red);font-weight:500" id="proj2045Base">–101 m³/d</td></tr>
+        <tr><td><span class="badge b-no">Pessimista</span></td><td>8 m³/d por ano (2029)</td><td>3,2 m³/d por ano (2031)</td><td style="color:var(--red);font-weight:500">~2029</td><td style="color:var(--red);font-weight:500" id="proj2045Pess">–184 m³/d</td></tr>
+      </tbody>
+    </table>
+    <div class="note n-amber" style="margin-top:10px;">Déficit sem intervenção ocorre em todos os cenários. A ativação da reserva Piramboia (+200 m³/d) cobre o gap em todos — incluindo o pessimista (saldo projetado +16 m³/d em 2045).</div>
+    <p class="cite">IG-SP — série potenciométrica · DAEE — SIAGAS · <span style="color:var(--amber);">Premissas simplificadas — validação pendente com Waldemar Felitti e Fernando Aguilar</span></p>
+  </div>
+
+</div>
+
+<!-- ══ INTERVENÇÕES FUTURAS ══════════════════════════════════════ -->
+<div id="plano" class="panel" style="display:none;">
+
+  <div class="card">
+    <p class="card-title">Intervenções futuras — para fechar o gap projetado</p>
+    <div class="note n-blue" style="margin-bottom:12px;margin-top:0;">Selecione as intervenções a incluir no plano. O preset recomendado AECOM está pré-selecionado. O impacto financeiro atualiza em tempo real.</div>
+    <div class="src-config" id="futurasList"><!-- dynamic --></div>
+    <p style="font-size:11px;color:var(--ink-lt);margin-top:7px;">* Intervenções com faixa de volume mostram o valor mínimo como padrão — ajuste conforme necessidade.</p>
+
+    <!-- Saldo projetado com plano -->
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--rule);">
+      <p style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:10px;">Saldo projetado no horizonte — cenário pessimista (2045)</p>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="flex:1;">
+          <p style="font-size:10px;color:var(--ink-lt);margin-bottom:3px;">Sem intervenções</p>
+          <p style="font-size:20px;font-weight:600;" id="saldoSemIntervencoes">—</p>
+        </div>
+        <div style="font-size:18px;color:var(--ink-xs);font-weight:300;">+</div>
+        <div style="flex:1;text-align:center;">
+          <p style="font-size:10px;color:var(--ink-lt);margin-bottom:3px;">Volume intervenções selecionadas</p>
+          <p style="font-size:20px;font-weight:600;color:var(--teal);" id="saldoVolIntervencoes">—</p>
+        </div>
+        <div style="font-size:18px;color:var(--ink-xs);font-weight:300;">=</div>
+        <div style="flex:1;text-align:right;">
+          <p style="font-size:10px;color:var(--ink-lt);margin-bottom:3px;">Saldo com plano</p>
+          <p style="font-size:20px;font-weight:600;" id="saldoComPlano">—</p>
+        </div>
+      </div>
+      <div id="saldoPlanoNote" style="margin-top:10px;"></div>
+    </div>
+
+    <p class="cite">DAEE (aquíferos) · SINISA · <span style="color:var(--amber);">Capex/Opex: estimativas de referência — a calibrar com projetos AECOM</span></p>
+  </div>
+
+  <div class="combo" id="comboBox">
+    <p class="combo-title" id="comboTitle">Sequência recomendada — cenário base</p>
+    <div class="g3" style="margin-bottom:10px;" id="comboSteps"><!-- dynamic --></div>
+    <div class="combo-gap" id="comboGap"></div>
+  </div>
+
+</div>
+
+<!-- ══ IMPACTO FINANCEIRO ════════════════════════════════════════ -->
+<div id="financeiro" class="panel" style="display:none;">
+
+  <div class="vpl-box">
+    <p class="vpl-label">VPL das intervenções hídricas — horizonte 20 anos</p>
+    <p class="vpl-desc">Custo presente de todas as intervenções, descontado a 8% a.a. Inclui Capex descontado ao ano de acionamento e VPL do Opex pelo horizonte residual. Atualiza conforme a configuração muda.</p>
+    <div style="display:flex;align-items:center;gap:20px;padding:14px 0;">
+      <div>
+        <p style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-xs);margin-bottom:6px;">VPL total — intervenções imediatas + futuras selecionadas</p>
+        <p style="font-size:32px;font-weight:600;color:var(--teal);" id="vplTotal">R$ —</p>
+      </div>
+      <div style="flex:1;font-size:12px;color:var(--ink-mid);" id="vplTotalDesc">Configure as fontes em Disponibilidade e use e selecione intervenções futuras para calcular.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">Cronograma de intervenções e custos</p>
+    <table class="tbl">
+      <thead><tr><th>Intervenção</th><th>Tipo</th><th>Acionar até</th><th>Prazo implantação</th><th>Capex (R$M)</th><th>Opex/ano (R$M)</th><th>VPL (R$M)</th></tr></thead>
+      <tbody id="tblFinanceiro"><!-- dynamic --></tbody>
+    </table>
+    <div class="note n-blue" style="margin-top:10px;">ETA (Estação de Tratamento de Água) inclusa nas intervenções imediatas — obrigatória dado o perfil mineral das formações Botucatu e Piramboia para uso em alimentos e bebidas. VPL = Capex descontado ao ano de acionamento + VPL do Opex, taxa 8% a.a.</div>
+    <p class="cite">Capex/Opex: estimativas de referência · Taxa de desconto: ajustável no painel lateral</p>
+  </div>
+
+</div>
+
+<!-- ══ METODOLOGIA E FONTES ══════════════════════════════════════ -->
+<div id="metodologia" class="panel" style="display:none;">
+
+  <div class="card">
+    <p class="meth-title">Lógica de prioridade de fontes</p>
+    <p style="font-size:13px;color:var(--ink-mid);margin-bottom:12px;">A ferramenta avalia fontes hídricas em três blocos, em ordem de preferência natural de um gestor industrial. Cada fonte é avaliada em três dimensões: volume disponível, qualidade da água bruta e risco de suprimento.</p>
+    <table class="tbl">
+      <thead><tr><th>Prioridade</th><th>Fonte</th><th>Volume</th><th>Qualidade</th><th>Risco de suprimento</th></tr></thead>
+      <tbody>
+        <tr><td style="font-weight:700;color:var(--teal);">1°</td><td class="td-n">Rede pública</td><td>Limitante para grandes consumidores (>~300 m³/dia). Consulta à concessionária necessária.</td><td>Garantida pelo concessionário — gap vs. exigência do processo depende do setor.</td><td>Interrupção de fornecimento → reservação estratégica como mitigação.</td></tr>
+        <tr><td style="font-weight:700;color:var(--blue);">2°</td><td class="td-n">Água subterrânea</td><td>Estimado por formação e outorga via interpretação AECOM dos dados SIAGAS/DAEE.</td><td>Variável por aquífero — pode exigir ETA (salinidade, fluoretos, metais). Avaliada por setor.</td><td>Declínio potenciométrico progressivo → redundância de formações como mitigação.</td></tr>
+        <tr><td style="font-weight:700;color:var(--ink-lt);">3°</td><td class="td-n">Manancial superficial</td><td>Estimado por vazão histórica e sazonalidade do corpo hídrico.</td><td>Tratamento complexo e oneroso para uso industrial. ETA quase sempre necessária.</td><td>Sazonalidade e risco de outorga → reservação estratégica como mitigação.</td></tr>
+      </tbody>
+    </table>
+    <div class="note n-amber" style="margin-top:10px;">O limiar de exclusão da rede pública para grandes consumidores (~300 m³/dia) é um parâmetro a calibrar com especialistas em abastecimento urbano (Sérgio e Eulo). Premissa atual marcada como estimativa.</div>
+  </div>
+
+  <div class="card">
+    <p class="meth-title">Resumo — Índice de disponibilidade hídrica</p>
+    <p style="font-size:13px;color:var(--ink-mid);margin-bottom:12px;">O termômetro representa a disponibilidade hídrica total da localidade — considerando as fontes viáveis configuradas. Num produto real, o valor incorpora o IDH subterrâneo: índice derivado da interpretação geológica e hidrogeológica da AECOM sobre os dados de poços do SIAGAS/DAEE, combinado com a avaliação das demais fontes.</p>
+    <table class="tbl">
+      <thead><tr><th>Componente</th><th>O que avalia</th><th>Como é derivado</th><th>Fonte</th></tr></thead>
+      <tbody>
+        <tr><td class="td-n">Disponibilidade atual</td><td>Saldo entre fontes configuradas e consumo pretendido</td><td>Oferta selecionada − consumo informado</td><td>DAEE — SIOUT · IG-SP</td></tr>
+        <tr><td class="td-n">Contexto regulatório</td><td>Restrições de outorga vigentes na bacia</td><td>Status da bacia derivado de decretos SP Águas</td><td>SP Águas · DAEE</td></tr>
+        <tr><td class="td-n">Risco de disponibilidade futura</td><td>Trajetória de longo prazo de todas as fontes selecionadas</td><td>Subterrânea: declínio potenciométrico (IG-SP). Superficial/rede: risco de suprimento avaliado qualitativamente.</td><td>IG-SP · ANA projeções 2040</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <p class="meth-title">Qualidade da água por fonte e setor</p>
+    <table class="tbl">
+      <thead><tr><th>Fonte</th><th>Perfil típico da água bruta</th><th>Alimentos/Bebidas</th><th>Química</th><th>Data center</th><th>Industrial geral</th></tr></thead>
+      <tbody>
+        <tr><td class="td-n">Rede pública</td><td>Padrão potabilidade ABNT</td><td style="color:var(--amber);">ETA específica</td><td style="color:var(--amber);">Avaliar</td><td style="color:var(--green);">Geralmente ok</td><td style="color:var(--green);">Geralmente ok</td></tr>
+        <tr><td class="td-n">Botucatu / Piramboia</td><td>Sódio e fluoretos elevados</td><td style="color:var(--red);">ETA obrigatória</td><td style="color:var(--amber);">ETA provável</td><td style="color:var(--amber);">Avaliar</td><td style="color:var(--amber);">Avaliar</td></tr>
+        <tr><td class="td-n">Manancial superficial</td><td>Turbidez e carga orgânica variável</td><td style="color:var(--red);">ETA complexa</td><td style="color:var(--red);">ETA complexa</td><td style="color:var(--amber);">ETA provável</td><td style="color:var(--amber);">ETA provável</td></tr>
+        <tr><td class="td-n">ETE (reúso)</td><td>Efluente tratado — padrões variáveis</td><td style="color:var(--red);">Inviável</td><td style="color:var(--amber);">Avaliar</td><td style="color:var(--amber);">Avaliar</td><td style="color:var(--green);">Uso não-crítico</td></tr>
+      </tbody>
+    </table>
+    <p class="cite">Waldemar Felitti (AECOM) · Fernando Aguilar (AECOM) · <span style="color:var(--amber);">Premissas a validar em sessão conjunta</span></p>
+  </div>
+
+  <div class="card">
+    <p class="meth-title">Mapeamento local e Projeção de risco</p>
+    <table class="tbl">
+      <thead><tr><th>Output</th><th>Fonte de dados</th><th>Como é gerado</th></tr></thead>
+      <tbody>
+        <tr><td class="td-n">Bacia hidrográfica</td><td style="font-family:var(--mono);font-size:11px;">DAEE — shapefile UGRHIs</td><td>Cruzamento de coordenadas com polígonos das 22 UGRHIs do Estado de SP.</td></tr>
+        <tr><td class="td-n">Poços cadastrados</td><td style="font-family:var(--mono);font-size:11px;">DAEE — SIAGAS</td><td>Consulta geoespacial por raio. Indicam saúde regional do aquífero via tendência potenciométrica.</td></tr>
+        <tr><td class="td-n">Formação geológica</td><td style="font-family:var(--mono);font-size:11px;">CPRM · IG-SP</td><td>Cruzamento com mapas de formações. Interpretação hidrogeológica AECOM deriva vazão e profundidade.</td></tr>
+        <tr><td class="td-n">Declínio do aquífero</td><td style="font-family:var(--mono);font-size:11px;">IG-SP — série potenciométrica</td><td>Taxa histórica de queda traduzida em redução de vazão. Piramboia modela taxa ~40% menor que Botucatu por maior profundidade.</td></tr>
+      </tbody>
+    </table>
+    <p class="cite">IG-SP · ANA projeções 2040 · INPE/CPTEC · <span style="color:var(--amber);">Metodologia a validar com Waldemar Felitti e Fernando Aguilar</span></p>
+  </div>
+
+</div>
+
+</div><!-- /panels -->
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+// ── Constants ─────────────────────────────────────────────────────
+const YEARS = 20;
+const START_YEAR = 2026;
+const BOTUCATU_MAX = 600;
+const PIRAMBOIA_MAX = 350;
+const PIRAMBOIA_DECLINE_FACTOR = 0.4;
+
+// ── State ─────────────────────────────────────────────────────────
+let currentStudy = 'greenfield';
+let currentSector = 'alimentos';
+
+function getConfig() {
+  const chkBot = document.getElementById('chkBotucatu')?.checked;
+  const chkPir = document.getElementById('chkPiramboia')?.checked;
+  const volBot = parseInt(document.getElementById('volBotucatu')?.value) || 0;
+  const volPir = parseInt(document.getElementById('volPiramboia')?.value) || 0;
+  const demand  = parseInt(document.getElementById('inputConsumo')?.value) || 750;
+  const ci      = parseInt(document.getElementById('inputCI')?.value) || 0;
+  const demandTotal = currentStudy === 'expansao' ? demand + ci : demand;
+  const oferta = (chkBot ? volBot : 0) + (chkPir ? volPir : 0);
+  return {
+    botucatu: chkBot ? volBot : 0,
+    piramboia: chkPir ? volPir : 0,
+    ete: 0,
+    oferta,
+    demand: demandTotal,
+    saldo: oferta - demandTotal,
+    hasSubterranea: !!(chkBot || chkPir),
+  };
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => { p.style.display='none'; p.classList.remove('on'); });
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  const panel = document.getElementById(id);
+  if(panel){ panel.style.display='block'; panel.classList.add('on'); }
+  btn.classList.add('on');
+  if(id === 'projecao') drawChart();
+}
+
+// ── Study type ────────────────────────────────────────────────────
+function applyStudy(type) {
+  currentStudy = type;
+  const fC=document.getElementById('fC'), fCI=document.getElementById('fCI');
+  const lC=document.getElementById('lC'), nC=document.getElementById('nC');
+  const fVolDisp=document.getElementById('fVolDisp');
+  const fTipoFonte=document.getElementById('fTipoFonte');
+  if(type==='greenfield'){
+    fCI.style.display='none'; fVolDisp.style.display='none'; fTipoFonte.style.display='none';
+    lC.textContent='Consumo pretendido (m³/dia)';
+    nC.textContent='Referência: alimentos/bebidas ≈ 3–8 m³/ton produzida.';
+  } else if(type==='gestao'){
+    fCI.style.display='none'; fVolDisp.style.display='block'; fTipoFonte.style.display='block';
+    lC.textContent='Consumo atual (m³/dia)';
+    nC.textContent='Volume médio dos últimos 12 meses.';
+  } else {
+    fCI.style.display='block'; fVolDisp.style.display='block'; fTipoFonte.style.display='block';
+    lC.textContent='Consumo atual (m³/dia)';
+    nC.textContent='Volume médio dos últimos 12 meses.';
+  }
+  updateAll();
+}
+
+function setSector(val) { currentSector = val; updateAll(); }
+
+// ── Source checkboxes ─────────────────────────────────────────────
+function onSourceChange() {
+  const chkPir = document.getElementById('chkPiramboia');
+  const volPir = document.getElementById('volPiramboia');
+  const badgePir = document.getElementById('badgePiramboia');
+  if(chkPir && volPir && badgePir) {
+    volPir.disabled = !chkPir.checked;
+    badgePir.textContent = chkPir.checked ? '✓ No balanço' : '— Fora do balanço';
+    badgePir.className = 'badge ' + (chkPir.checked ? 'b-teal' : 'b-gray');
+  }
+  const chkBot = document.getElementById('chkBotucatu');
+  const badgeBot = document.getElementById('badgeBotucatu');
+  if(chkBot && badgeBot) {
+    badgeBot.textContent = chkBot.checked ? '✓ No balanço' : '— Fora do balanço';
+    badgeBot.className = 'badge ' + (chkBot.checked ? 'b-teal' : 'b-gray');
+  }
+  updateAll();
+}
+
+function onInputChange() { updateAll(); }
+
+// ── Master update ─────────────────────────────────────────────────
+function updateAll() {
+  const cfg = getConfig();
+  updateBalance(cfg);
+  updateResumo(cfg);
+  updatePlano(cfg);
+  if(document.getElementById('projecao')?.style.display !== 'none') drawChart(cfg);
+}
+
+// ── Balance ───────────────────────────────────────────────────────
+function updateBalance(cfg) {
+  cfg = cfg || getConfig();
+  const parts = [];
+  if(cfg.botucatu > 0) parts.push(`Botucatu ${cfg.botucatu}`);
+  if(cfg.piramboia > 0) parts.push(`Piramboia ${cfg.piramboia}`);
+
+  const ofEl   = document.getElementById('balOferta');
+  const ofSub  = document.getElementById('balOfertaSub');
+  const demEl  = document.getElementById('balDemanda');
+  const saldoEl= document.getElementById('balSaldo');
+  const saldoLbl= document.getElementById('balSaldoLbl');
+  const saldoSub= document.getElementById('balSaldoSub');
+  const noteEl = document.getElementById('balNote');
+
+  if(ofEl)  ofEl.textContent  = cfg.oferta.toLocaleString('pt-BR') + ' m³/d';
+  if(ofSub) ofSub.textContent = parts.join(' + ') || 'Nenhuma fonte selecionada';
+  if(demEl) demEl.textContent = cfg.demand.toLocaleString('pt-BR') + ' m³/d';
+
+  const s = cfg.saldo;
+  const col = s > 0 ? 'var(--green)' : s < 0 ? 'var(--red)' : 'var(--amber)';
+  if(saldoEl)  { saldoEl.textContent  = (s >= 0 ? '+' : '') + s.toLocaleString('pt-BR') + ' m³/d'; saldoEl.style.color = col; }
+  if(saldoLbl) { saldoLbl.style.color = col; }
+  if(saldoSub) { saldoSub.textContent = s > 0 ? 'Margem operacional' : s < 0 ? 'Gap a cobrir' : 'Balanço exato — sem margem'; }
+
+  if(noteEl) {
+    if(cfg.oferta === 0) {
+      noteEl.className = 'note n-red'; noteEl.textContent = 'Nenhuma fonte selecionada — configure ao menos uma fonte.';
+    } else if(s < 0) {
+      noteEl.className = 'note n-red'; noteEl.textContent = `Gap de ${Math.abs(s)} m³/dia. Adicione ou amplie fontes.`;
+    } else if(s === 0) {
+      noteEl.className = 'note n-amber'; noteEl.textContent = 'Balanço exato — sem margem operacional. A reserva de 200 m³/d na Piramboia está disponível para acionamento quando o declínio do Botucatu se manifestar (~2031 no cenário base).';
+    } else if(s <= 100) {
+      noteEl.className = 'note n-amber'; noteEl.textContent = `Margem estreita de ${s} m³/dia. A configuração depende de todas as fontes operando simultaneamente.`;
+    } else {
+      noteEl.className = 'note n-teal'; noteEl.textContent = `Balanço positivo com margem confortável de ${s} m³/dia.`;
+    }
+  }
+
+  // Update resumo offer card
+  // Card 1 do Resumo é estático — mostra disponibilidade total do entorno (950 m³/d), não o uso configurado
+}
+
+// ── Resumo ────────────────────────────────────────────────────────
+const VERDICTS = {
+  greenfield: {
+    pos: { cls:'caut', pill:'Condicionantes críticos',
+      head:'Água disponível — gap futuro gerenciável com plano de intervenções',
+      desc:'As formações Botucatu e Piramboia cobrem a demanda inicial de 750 m³/d. O declínio potenciométrico do Botucatu gera gap a partir de ~2031, mas a Piramboia — mais profunda e menos vulnerável ao estresse regional — tem 200 m³/d em reserva para acionamento nesse momento. O plano AECOM pré-selecionado — ativação dos 200 m³/d em reserva na Piramboia (~2031) — cobre o gap em todos os cenários até 2045, incluindo o pessimista. A ETA é obrigatória dado o perfil mineral das formações para o setor de alimentos e bebidas.'
+    },
+    neg: { cls:'stop', pill:'Inviável — reconfigurar fontes',
+      head:'Configuração atual não cobre a demanda',
+      desc:'A soma das fontes selecionadas não cobre o consumo. Adicione ou amplie fontes em Disponibilidade e uso.'
+    }
+  },
+  gestao: {
+    pos: { cls:'caut', pill:'Condicionantes necessários',
+      head:'Operação viável hoje — risco crescente a partir de ~2031',
+      desc:'Operação atual com balanço positivo. A queda potenciométrica reduzirá gradualmente a oferta — déficit projetado ~2031 no cenário base. Monitoramento anual do nível potenciométrico é crítico para acionar intervenções no momento certo.'
+    },
+    neg: { cls:'stop', pill:'Gap imediato — ação necessária', head:'Volume insuficiente para o consumo atual', desc:'Intervenção imediata necessária — ver Intervenções futuras.' }
+  },
+  expansao: {
+    pos: { cls:'go', pill:'Atenção', head:'Expansão viável — mas sem margem adicional',
+      desc:'A folga atual é absorvida pela expansão. Qualquer declínio do aquífero comprometerá a operação expandida — avaliar fonte complementar no médio prazo.'
+    },
+    neg: { cls:'stop', pill:'Gap pós-expansão', head:'Expansão requer fonte adicional',
+      desc:'A folga atual não cobre o consumo incremental. Configure fontes adicionais em Disponibilidade e uso.'
+    }
+  }
+};
+
+function updateResumo(cfg) {
+  cfg = cfg || getConfig();
+  const vd = VERDICTS[currentStudy] || VERDICTS.greenfield;
+  const v = cfg.saldo >= 0 ? vd.pos : vd.neg;
+
+  const verdictEl = document.getElementById('rVerdict');
+  if(verdictEl) verdictEl.innerHTML = `
+    <div class="verdict ${v.cls}" style="margin-bottom:14px;">
+      <span class="verdict-pill">${v.pill}</span>
+      <div class="verdict-body">
+        <p class="verdict-head">${v.head}</p>
+        <p class="verdict-desc">${v.desc}</p>
+      </div>
+    </div>`;
+
+  // Measures
+  const old = document.getElementById('rMeasures');
+  if(old) old.remove();
+  if(currentStudy === 'greenfield' && cfg.saldo >= 0) {
+    const m = document.createElement('div');
+    m.id = 'rMeasures'; m.className = 'measures';
+    m.innerHTML = `<p class="measures-title">Plano de ação recomendado</p>
+      <div class="meas"><div class="meas-n">1</div><p class="meas-t"><strong>Perfurar Botucatu (${cfg.botucatu} m³/dia) e Piramboia (${cfg.piramboia} m³/dia)</strong> — duas outorgas DAEE separadas. Piramboia configurada em uso parcial (150 m³/d): 200 m³/d ficam em reserva para acionamento futuro. <span style="color:var(--amber)">Botucatu: 3–6 meses · Piramboia: 4–8 meses.</span></p></div>
+      <div class="meas"><div class="meas-n">2</div><p class="meas-t"><strong>Instalar ETA (Estação de Tratamento de Água)</strong> — obrigatória dado o perfil mineral das formações (sódio e fluoretos) e o padrão de processo de alimentos e bebidas. <span style="color:var(--amber)">6–12 meses · Capex R$ 2,2M.</span></p></div>
+      <div class="meas"><div class="meas-n">3</div><p class="meas-t"><strong>Monitorar nível potenciométrico anualmente</strong> — ativar os 200 m³/d em reserva da Piramboia quando o declínio do Botucatu se manifestar. <span style="color:var(--amber)">Acionar ~2031 no cenário base · Capex R$ 2,8M.</span></p></div>`;
+    verdictEl.after(m);
+  }
+
+  // Thermometer — reflects viability with plan, not day-zero saldo alone
+  const ptr = document.getElementById('thermoPtr');
+  const lbl = document.getElementById('thermoActive');
+  if(ptr && lbl) {
+    if(cfg.saldo < -100) {
+      ptr.style.left='88%'; lbl.innerHTML=''; lbl.style.color='var(--red)';
+    } else if(cfg.saldo < 0) {
+      ptr.style.left='72%'; lbl.innerHTML=''; lbl.style.color='#D4580A';
+    } else if(currentStudy==='expansao') {
+      ptr.style.left='22%'; lbl.innerHTML=''; lbl.style.color='#4CAF50';
+    } else {
+      ptr.style.left='48%'; lbl.innerHTML=''; lbl.style.color='#C97A10';
+    }
+  }
+}
+
+// ── Source costs ──────────────────────────────────────────────────
+const SOURCE_COSTS = {
+  botucatu:  { capex: 2.1, opex: 0.4, acionYear: 0 },
+  piramboia: { capex: 3.4, opex: 0.5, acionYear: 0 },
+  eta:       { capex: 2.2, opex: 0.5, acionYear: 0 },
+};
+
+function getHorizonte() { return parseInt(document.getElementById('inputHorizonte')?.value) || 20; }
+function getTaxa()      { return parseInt(document.getElementById('inputTaxa')?.value) || 8; }
+function fmtM(v)        { return 'R$ ' + v.toFixed(1) + 'M'; }
+
+function calcVPL(capex, opex, acionYear, horizonte, taxa) {
+  const r = taxa / 100;
+  const capexPV = capex / Math.pow(1+r, acionYear);
+  const residual = horizonte - acionYear;
+  const annuity = residual > 0 ? opex * (1 - Math.pow(1+r,-residual)) / r / Math.pow(1+r, acionYear) : 0;
+  return capexPV + annuity;
+}
+
+// ── Future interventions ──────────────────────────────────────────
+const FUTURE_INTERVENTIONS = [
+  { id:'ampliarPiramboia', name:'Ampliar captação — Formação Piramboia', sub:'Ativar os 200 m³/d em reserva na Piramboia (350 máx − 150 em uso) · nova outorga DAEE · acionar quando declínio do Botucatu se manifestar', vol:200, volMin:100, volMax:200, volRange:false, when:'~2031', lead:'4–8 meses + outorga', capex:2.8, opex:0.4, acionYear:5, preset:true, requiresPoco:true },
+];
+
+function computeFinancials() {
+  const cfg = getConfig();
+  const horizonte = getHorizonte();
+  const taxa = getTaxa();
+
+  const immediateItems = [];
+  if(cfg.botucatu > 0) { const c = SOURCE_COSTS.botucatu; immediateItems.push({ name:`Poço artesiano — Botucatu (${cfg.botucatu} m³/d)`, tipo:'Imediata', when:'Antes da operação', lead:'3–6 meses', ...c }); }
+  if(cfg.piramboia > 0) { const c = SOURCE_COSTS.piramboia; immediateItems.push({ name:`Poço artesiano — Piramboia (${cfg.piramboia} m³/d)`, tipo:'Imediata', when:'Antes da operação', lead:'4–8 meses', ...c }); }
+  if(cfg.botucatu > 0 || cfg.piramboia > 0) {
+    const c = SOURCE_COSTS.eta;
+    immediateItems.push({ name:'ETA — tratamento água subterrânea (alimentos/bebidas)', tipo:'Imediata', when:'Antes da operação', lead:'6–12 meses', ...c });
+  }
+
+  const available = FUTURE_INTERVENTIONS.filter(f =>
+    !(f.requiresPoco && cfg.botucatu === 0 && cfg.piramboia === 0)
+  );
+
+  const futureItems = [];
+  available.forEach(f => {
+    const chk = document.getElementById('chkF_' + f.id);
+    if(chk?.checked) {
+      const vol = parseInt(document.getElementById('volF_' + f.id)?.value) || f.vol;
+      futureItems.push({ name:`${f.name} (+${vol} m³/d)`, tipo:'Futura', when:f.when, lead:f.lead, capex:f.capex, opex:f.opex, acionYear:f.acionYear });
+    }
+  });
+
+  const allItems = [...immediateItems, ...futureItems];
+  const vplImm   = immediateItems.reduce((s,i) => s + calcVPL(i.capex, i.opex, i.acionYear, horizonte, taxa), 0);
+  const vplFut   = futureItems.reduce((s,i) => s + calcVPL(i.capex, i.opex, i.acionYear, horizonte, taxa), 0);
+  const capexImm = immediateItems.reduce((s,i) => s + i.capex, 0);
+  const capexFut = futureItems.reduce((s,i) => s + i.capex, 0);
+
+  return { cfg, horizonte, taxa, immediateItems, futureItems, allItems, available, vplImm, vplFut, vplTotal: vplImm + vplFut, capexImm, capexFut };
+}
+
+function updatePlano(cfg) {
+  cfg = cfg || getConfig();
+  const fin = computeFinancials();
+  const { horizonte, taxa } = fin;
+
+  // Badge updates for source rows
+  [['Botucatu','chkBotucatu','botucatu'],['Piramboia','chkPiramboia','piramboia']].forEach(([name, chkId, key]) => {
+    const chk  = document.getElementById(chkId);
+    const cost = SOURCE_COSTS[key];
+    const vpl  = calcVPL(cost.capex, cost.opex, cost.acionYear, horizonte, taxa);
+    const badge= document.getElementById('badge' + name);
+    if(badge && chk) {
+      badge.innerHTML = chk.checked
+        ? `✓ No balanço<br><span style="font-size:10px;color:var(--ink-lt)">Capex ${fmtM(cost.capex)} · VPL ${fmtM(vpl)}</span>`
+        : `— Fora do balanço`;
+    }
+  });
+
+  // Future interventions list
+  const futurasList = document.getElementById('futurasList');
+  if(futurasList) {
+    futurasList.innerHTML = fin.available.length ? fin.available.map(f => {
+      const chkId = 'chkF_' + f.id;
+      const volId = 'volF_' + f.id;
+      const checked = f.preset ? 'checked' : '';
+      const vpl = calcVPL(f.capex, f.opex, f.acionYear, horizonte, taxa);
+      const volNote = f.volRange
+        ? `<p style="font-size:10px;color:var(--ink-xs);margin-top:2px;">Mín: ${f.volMin} · Máx: ${f.volMax}</p>`
+        : `<p style="font-size:10px;color:var(--ink-xs);margin-top:2px;">Volume fixo: ${f.vol} m³/d</p>`;
+      return `<div class="src-row${f.preset?' preset':''}" id="rowF_${f.id}">
+        <input type="checkbox" class="src-check" id="${chkId}" ${checked} onchange="onFutureChange()">
+        <div>
+          <p class="src-name">${f.name}</p>
+          <p class="src-sub">${f.sub}${f.preset?' · <em style="color:var(--teal)">Preset recomendado AECOM</em>':''}</p>
+        </div>
+        <div>
+          <label style="font-size:10px;color:var(--ink-xs);display:block;margin-bottom:2px;">Volume (m³/d)</label>
+          <input type="number" class="src-vol-input" id="${volId}" value="${f.vol}" min="${f.volMin}" max="${f.volMax}" ${f.volRange?'':'readonly style="background:var(--bg);"'} oninput="onFutureChange()">
+          ${volNote}
+        </div>
+        <div style="text-align:right;">
+          <span class="badge ${f.preset?'b-teal':'b-gray'}" id="badgeF_${f.id}">${f.preset?'✓ Selecionada':'— Opcional'}</span>
+          <p style="font-size:11px;color:var(--ink-lt);margin-top:3px;">${f.when} · ${f.lead}</p>
+          <p style="font-size:11px;font-weight:600;color:var(--ink-mid);margin-top:2px;">Capex ${fmtM(f.capex)} · VPL ${fmtM(vpl)}</p>
+        </div>
+      </div>`;
+    }).join('') : `<div style="padding:14px;text-align:center;color:var(--ink-xs);font-size:12px;">Selecione ao menos uma fonte em Disponibilidade e uso.</div>`;
+  }
+
+  updateFinanceiro(computeFinancials());
+  updateCombo(cfg);
+}
+
+function onFutureChange() {
+  FUTURE_INTERVENTIONS.forEach(f => {
+    const chk   = document.getElementById('chkF_' + f.id);
+    const badge = document.getElementById('badgeF_' + f.id);
+    if(chk && badge) { badge.textContent = chk.checked ? '✓ Selecionada' : '— Opcional'; badge.className = 'badge ' + (chk.checked ? 'b-teal' : 'b-gray'); }
+  });
+  updateFinanceiro(computeFinancials());
+}
+
+function updateFinanceiro(fin) {
+  fin = fin || computeFinancials();
+  const el = id => document.getElementById(id);
+  if(el('vplTotal'))     el('vplTotal').textContent     = fin.vplTotal > 0 ? fmtM(fin.vplTotal) : 'R$ —';
+  if(el('vplTotalDesc')) el('vplTotalDesc').textContent = fin.vplTotal > 0
+    ? fin.immediateItems.map(i=>i.name.split('—')[0].trim()).join(', ')
+      + (fin.futureItems.length ? ' + ' + fin.futureItems.map(i=>i.name.split('—')[0].trim()).join(', ') : '')
+      + ` · ${fin.horizonte} anos · taxa ${fin.taxa}% a.a.`
+    : 'Configure fontes em Disponibilidade e use.';
+
+  // Saldo projetado no horizonte pessimista (sem ETE no modelo)
+  const cfg2 = fin.cfg;
+  const pessData = aquiferSupply('pess', cfg2).map(aq => aq - cfg2.demand);
+  const saldoPess2045 = pessData[YEARS-1];
+  const volFuturas = fin.futureItems.reduce((s,i) => {
+    const match = i.name.match(/\+(\d+)/);
+    return s + (match ? parseInt(match[1]) : 0);
+  }, 0);
+  const saldoComPlano = saldoPess2045 + volFuturas;
+  const fmtSaldo = v => (v >= 0 ? '+' : '') + Math.round(v) + ' m³/d';
+
+  const elSem  = document.getElementById('saldoSemIntervencoes');
+  const elVol  = document.getElementById('saldoVolIntervencoes');
+  const elCom  = document.getElementById('saldoComPlano');
+  const elNote = document.getElementById('saldoPlanoNote');
+
+  if(elSem)  { elSem.textContent  = fmtSaldo(saldoPess2045); elSem.style.color  = saldoPess2045 >= 0 ? 'var(--green)' : 'var(--red)'; }
+  if(elVol)  elVol.textContent  = volFuturas > 0 ? '+' + volFuturas + ' m³/d' : '0 m³/d';
+  if(elCom)  { elCom.textContent  = fmtSaldo(saldoComPlano);  elCom.style.color  = saldoComPlano  >= 0 ? 'var(--green)' : 'var(--red)'; }
+  if(elNote) {
+    if(volFuturas === 0) {
+      elNote.innerHTML = `<div class="note n-amber">Nenhuma intervenção futura selecionada. Sem ação, o gap no cenário pessimista é de ${Math.abs(Math.round(saldoPess2045))} m³/d em 2045.</div>`;
+    } else if(saldoComPlano >= 0) {
+      elNote.innerHTML = `<div class="note n-green">Plano superavitário — as intervenções selecionadas cobrem o gap projetado com margem de ${Math.round(saldoComPlano)} m³/d em 2045 no cenário pessimista.</div>`;
+    } else {
+      elNote.innerHTML = `<div class="note n-red">Plano insuficiente — gap residual de ${Math.abs(Math.round(saldoComPlano))} m³/d em 2045 no cenário pessimista. Considere adicionar intervenções.</div>`;
+    }
+  }
+
+  const tbl = el('tblFinanceiro');
+  if(tbl) tbl.innerHTML = fin.allItems.map(i => {
+    const vpl = calcVPL(i.capex, i.opex, i.acionYear, fin.horizonte, fin.taxa);
+    return `<tr><td class="td-n">${i.name}</td><td><span class="badge ${i.tipo==='Imediata'?'b-teal':'b-warn'}">${i.tipo}</span></td><td>${i.when}</td><td style="color:${i.acionYear>0?'var(--amber)':'var(--teal)'};">${i.lead}</td><td>${fmtM(i.capex)}</td><td>${fmtM(i.opex)}</td><td style="font-weight:500;">${fmtM(vpl)}</td></tr>`;
+  }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--ink-xs);padding:16px;">Nenhuma intervenção selecionada.</td></tr>`;
+
+  // Resumo financial cards
+  if(el('rCapexInicial'))    el('rCapexInicial').textContent    = fin.capexImm > 0 ? fmtM(fin.capexImm) : '—';
+  if(el('rCapexInicialSub')) el('rCapexInicialSub').textContent = fin.immediateItems.map(i=>i.name.split('—')[0].trim()).join(' + ') || '—';
+  if(el('rCapexFuturo'))     el('rCapexFuturo').textContent     = fin.capexFut > 0 ? fmtM(fin.capexFut) : '—';
+  if(el('rCapexFuturoSub'))  el('rCapexFuturoSub').textContent  = fin.futureItems.length ? fin.futureItems.map(i=>i.name.split('—')[0].trim()).join(', ') : 'Nenhuma intervenção futura selecionada';
+  if(el('rVpl'))             el('rVpl').textContent             = fin.vplTotal > 0 ? fmtM(fin.vplTotal) : '—';
+}
+
+function updateCombo(cfg) {
+  const steps = document.getElementById('comboSteps');
+  const gap   = document.getElementById('comboGap');
+  if(!steps) return;
+  steps.innerHTML = `
+    <div style="background:#fff;border-radius:var(--r);padding:11px;text-align:center;"><p style="font-size:16px;font-weight:600;color:var(--teal)">1° ETA + dois poços</p><p style="font-size:11px;color:var(--ink-lt);margin-top:2px;">R$ 7,7M · antes da operação · Piramboia 150 m³/d + 200 em reserva</p></div>
+    <div style="background:#fff;border-radius:var(--r);padding:11px;text-align:center;"><p style="font-size:16px;font-weight:600;color:var(--ink-lt)">2° Monitorar aquífero</p><p style="font-size:11px;color:var(--ink-lt);margin-top:2px;">Nível potenciométrico anual — acionar reserva Piramboia quando Botucatu declinar</p></div>
+    <div style="background:#fff;border-radius:var(--r);padding:11px;text-align:center;"><p style="font-size:16px;font-weight:600;color:var(--amber)">3° Ativar reserva Piramboia</p><p style="font-size:11px;color:var(--ink-lt);margin-top:2px;">+200 m³/d · ~2031 · R$ 2,8M · nova outorga DAEE</p></div>`;
+  if(gap) gap.innerHTML = '<strong>Plano cobre o gap pessimista:</strong> ativação dos 200 m³/d em reserva na Piramboia = +200 m³/d contra o declínio de −184 m³/d em 2045. Saldo projetado: +16 m³/d — gap fechado mesmo no cenário pessimista.';
+}
+
+// ── Aquifer supply model ──────────────────────────────────────────
+function aquiferSupply(scenario, cfg) {
+  const botVol = cfg?.botucatu ?? BOTUCATU_MAX;
+  const pirVol = cfg?.piramboia ?? PIRAMBOIA_MAX;
+  return Array.from({length: YEARS}, (_, i) => {
+    const yr = START_YEAR + i;
+    let bot = botVol, pir = pirVol;
+    if(scenario === 'opt') {
+      if(yr >= 2033) bot = Math.max(0, botVol - (yr - 2032) * 2);
+      if(yr >= 2035) pir = Math.max(0, pirVol - (yr - 2034) * (2 * PIRAMBOIA_DECLINE_FACTOR));
+    } else if(scenario === 'base') {
+      if(yr >= 2031) bot = Math.max(0, botVol - (yr - 2030) * 5);
+      if(yr >= 2033) pir = Math.max(0, pirVol - (yr - 2032) * (5 * PIRAMBOIA_DECLINE_FACTOR));
+    } else {
+      if(yr >= 2029) bot = Math.max(0, botVol - (yr - 2028) * 8);
+      if(yr >= 2031) pir = Math.max(0, pirVol - (yr - 2030) * (8 * PIRAMBOIA_DECLINE_FACTOR));
+    }
+    return bot + pir;
+  });
+}
+
+// ── Chart ─────────────────────────────────────────────────────────
+function drawChart(cfg) {
+  cfg = cfg || getConfig();
+  const svg = document.getElementById('projSvg');
+  if(!svg) return;
+  const W=580, H=200, padL=52, padR=16, padT=20, padB=24;
+  const chartW=W-padL-padR, chartH=H-padT-padB;
+
+  function saldoData(s) { return aquiferSupply(s, cfg).map(aq => aq - cfg.demand); }
+  const sOpt=saldoData('opt'), sBase=saldoData('base'), sPess=saldoData('pess');
+
+  const allVals = [...sOpt,...sBase,...sPess];
+  const yMin = Math.min(-80, Math.min(...allVals) - 20);
+  const yMax = Math.max(50,  Math.max(...allVals) + 20);
+  const yScale = v => padT + chartH - (v - yMin) / (yMax - yMin) * chartH;
+  const xScale = i => padL + (i / (YEARS-1)) * chartW;
+  const zeroY  = yScale(0);
+
+  let html = '';
+  // Grid
+  const yTicks = [];
+  const step = Math.ceil((yMax - yMin) / 6 / 50) * 50;
+  for(let v = Math.ceil(yMin/step)*step; v <= yMax; v += step) yTicks.push(v);
+  yTicks.forEach(v => {
+    const y = yScale(v).toFixed(1);
+    const isZ = v === 0;
+    html += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="${isZ?'#888':'#DDE4EA'}" stroke-width="${isZ?1:.5}" stroke-dasharray="${isZ?'5 3':''}"/>`;
+    html += `<text x="${padL-4}" y="${parseFloat(y)+4}" text-anchor="end" font-size="9" font-family="IBM Plex Mono,monospace" fill="${isZ?'#666':'#A8B8C4'}">${v}</text>`;
+  });
+
+  // Deficit shading
+  html += `<rect x="${padL}" y="${zeroY.toFixed(1)}" width="${chartW}" height="${(yScale(yMin)-zeroY).toFixed(1)}" fill="rgba(176,58,46,0.04)"/>`;
+
+  // Lines
+  function line(data, color, dash) {
+    const pts = data.map((v,i) => `${xScale(i).toFixed(1)},${yScale(v).toFixed(1)}`).join(' ');
+    html += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"${dash?` stroke-dasharray="${dash}"`:''}/>`;}
+  line(sOpt, '#1E6E28', '');
+  line(sBase,'#C97A10','7 3');
+  line(sPess,'#B03A2E','3 3');
+
+  // End dots
+  [[sOpt,'#1E6E28'],[sBase,'#C97A10'],[sPess,'#B03A2E']].forEach(([d,c]) => {
+    html += `<circle cx="${xScale(YEARS-1).toFixed(1)}" cy="${yScale(d[YEARS-1]).toFixed(1)}" r="4" fill="${c}" stroke="white" stroke-width="1.5"/>`;
+  });
+
+  // X labels
+  for(let i=0;i<YEARS;i+=2) html += `<text x="${xScale(i).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" font-family="IBM Plex Mono,monospace" fill="#A8B8C4">${START_YEAR+i}</text>`;
+
+  // Crossing markers
+  function findX(data) { for(let i=1;i<data.length;i++) if(data[i-1]>=0&&data[i]<0) return i; return null; }
+  [[sBase,'#C97A10',padT],[sPess,'#B03A2E',padT+12]].forEach(([d,c,ty]) => {
+    const cx = findX(d);
+    if(cx) {
+      const x = xScale(cx).toFixed(1);
+      html += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${zeroY.toFixed(1)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2" opacity=".7"/>`;
+      html += `<text x="${x}" y="${ty}" text-anchor="middle" font-size="9" font-family="IBM Plex Mono,monospace" fill="${c}" font-weight="600">${START_YEAR+cx}</text>`;
+    }
+  });
+
+  svg.innerHTML = html;
+
+  // Update proj table dynamic saldos
+  const fn = v => (v>=0?'+':'')+Math.round(v)+' m³/d';
+  const el1=document.getElementById('proj2045Opt');
+  const el2=document.getElementById('proj2045Base');
+  const el3=document.getElementById('proj2045Pess');
+  if(el1) el1.textContent = fn(sOpt[YEARS-1]);
+  if(el2) el2.textContent = fn(sBase[YEARS-1]);
+  if(el3) el3.textContent = fn(sPess[YEARS-1]);
+
+  // Update prem vol displays
+  const pBot = document.getElementById('premBotVol');
+  const pPir = document.getElementById('premPirVol');
+  const pDem = document.getElementById('premDemVal');
+  if(pBot) pBot.textContent = cfg.botucatu + ' m³/dia';
+  if(pPir) pPir.textContent = cfg.piramboia + ' m³/dia';
+  if(pDem) pDem.textContent = cfg.demand + ' m³/dia — constante';
+}
+
+// ── Map ───────────────────────────────────────────────────────────
+let mapInit = false, layers = {}, _leafletMap = null;
+
+function initMap() {
+  if(mapInit) return;
+  mapInit = true;
+  const center = [-21.1767,-47.8208];
+  _leafletMap = L.map('mapEl').setView(center, 12);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© CartoDB',maxZoom:18}).addTo(_leafletMap);
+
+  layers.bacia   = L.polygon([[-20.8,-48.3],[-20.8,-47.2],[-21.6,-47.2],[-21.6,-48.3]],{color:'#C97A10',weight:1.5,fillOpacity:.06,dashArray:'6 3'}).addTo(_leafletMap).bindPopup('UGRHI-09 — Pardo<br>Status: Atenção hídrica');
+  layers.aquifero= L.polygon([[-20.9,-48.2],[-20.9,-47.3],[-21.5,-47.3],[-21.5,-48.2]],{color:'#1A5EA8',weight:1,fillOpacity:.08,dashArray:'4 3'}).addTo(_leafletMap).bindPopup('Aquífero Guarani<br>Formação Botucatu (~180m) e Piramboia (~320m)');
+
+  const empresa = L.circleMarker(center,{radius:10,color:'#0A7B7A',fillColor:'#0A7B7A',fillOpacity:.85,weight:2}).addTo(_leafletMap).bindPopup('<strong>Empreendimento</strong><br>Rod. Anhanguera, km 313 — Ribeirão Preto');
+  layers.empresa = L.layerGroup([empresa]);
+
+  const wells=[{ll:[-21.22,-47.85],t:'danger',lb:'P-047',v:'45 m³/h',q:'–1,2 m/ano'},{ll:[-21.19,-47.78],t:'warn',lb:'P-112',v:'38 m³/h',q:'–0,7 m/ano'},{ll:[-21.15,-47.90],t:'danger',lb:'P-089',v:'52 m³/h',q:'–1,4 m/ano'},{ll:[-21.08,-47.82],t:'warn',lb:'P-203',v:'28 m³/h',q:'–0,5 m/ano'},{ll:[-21.25,-47.72],t:'ok',lb:'P-156',v:'22 m³/h',q:'–0,2 m/ano'},{ll:[-21.12,-47.95],t:'danger',lb:'P-334',v:'60 m³/h',q:'–1,8 m/ano'},{ll:[-21.30,-47.88],t:'warn',lb:'P-278',v:'35 m³/h',q:'–0,6 m/ano'},{ll:[-21.05,-47.70],t:'ok',lb:'P-401',v:'18 m³/h',q:'0,0 m/ano'}];
+  const wc={ok:'#1565C0',warn:'#5C9BD4',danger:'#90CAF9'};
+  const wl={ok:'Estável',warn:'Atenção',danger:'Queda acelerada'};
+  layers.pocos = L.layerGroup(wells.map(p => L.marker(p.ll,{icon:L.divIcon({html:`<div style="width:11px;height:11px;border-radius:50%;background:${wc[p.t]};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,.3)"></div>`,className:'',iconAnchor:[5,5]})}).bindPopup(`<div style="font-family:IBM Plex Sans,sans-serif;min-width:190px"><p style="font-size:12px;font-weight:600;margin-bottom:5px">${p.lb}</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;font-size:11px"><span style="color:#6B7C8D">Vazão atual</span><span style="font-weight:500">${p.v}</span><span style="color:#6B7C8D">Tendência</span><span style="font-weight:600;color:${wc[p.t]}">${wl[p.t]} (${p.q})</span></div></div>`))).addTo(_leafletMap);
+
+  // Fontes — ETE and córrego both excluded
+  const fontes=[
+    {ll:[-21.215,-47.763],viab:'no',lb:'ETE Municipal — SAERP',dist:'5,2 km',vol:'até 600 m³/dia',reg:'Prioridade não-industrial',balanco:'Excluída — prioridade não-industrial',color:'#888'},
+    {ll:[-21.145,-47.850],viab:'no',lb:'Córrego Ribeirão Preto',dist:'3,8 km',vol:'300 m³/dia (sazonal)',reg:'Outorga restrita',balanco:'Excluída — sazonalidade',color:'#888'},
+  ];
+  layers.fontes = L.layerGroup(fontes.map(f => {
+    const icon = L.divIcon({html:`<div style="width:13px;height:13px;border-radius:3px;background:${f.color};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,.25)"></div>`,className:'',iconAnchor:[6,6]});
+    const line = L.polyline([center,f.ll],{color:f.color,weight:1.5,dashArray:'5 4',opacity:.4});
+    const dlbl = L.marker([(center[0]+f.ll[0])/2,(center[1]+f.ll[1])/2],{icon:L.divIcon({html:`<div style="font-size:10px;color:${f.color};background:rgba(255,255,255,.9);padding:1px 5px;border-radius:3px;font-family:IBM Plex Mono,monospace;font-weight:600">${f.dist}</div>`,className:'',iconAnchor:[15,6]})});
+    const mk = L.marker(f.ll,{icon}).bindPopup(`<div style="font-family:IBM Plex Sans,sans-serif;min-width:200px"><p style="font-size:12px;font-weight:600;margin-bottom:5px">${f.lb}</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;font-size:11px"><span style="color:#6B7C8D">Distância</span><span>${f.dist}</span><span style="color:#6B7C8D">Volume</span><span>${f.vol}</span><span style="color:#6B7C8D">Status</span><span style="color:#B03A2E;font-weight:600">Excluída</span></div><div style="margin-top:7px;padding:5px 8px;background:#F4F6F8;border-radius:4px;font-size:11px;color:#888">${f.balanco}</div></div>`);
+    return L.layerGroup([line,dlbl,mk]);
+  })).addTo(_leafletMap);
+}
+
+function toggleLayer(name, chk) {
+  if(!_leafletMap) return;
+  try {
+    if(chk.checked) _leafletMap.addLayer(layers[name]);
+    else _leafletMap.removeLayer(layers[name]);
+  } catch(e) {}
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  updateAll();
+  drawChart();
+});
+</script>
+</body>
+</html>
